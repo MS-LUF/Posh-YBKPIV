@@ -52,6 +52,14 @@ Import-Module .\Posh-YBKPIV.psd1
 
 ---
 
+## Installation from PSGallery
+
+```powershell
+Install-Module Posh-YBKPIV
+```
+
+---
+
 ## Testing
 
 ```powershell
