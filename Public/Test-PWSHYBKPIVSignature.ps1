@@ -8,6 +8,11 @@ function Test-PWSHYBKPIVSignature {
         the attempt still consumes one of the YubiKey's limited PIN retries, so this cmdlet
         supports -WhatIf/-Confirm (ConfirmImpact 'Low', matching Test-PWSHYBKPIVPin).
 
+        Also writes a Write-Warning (independent of the module's opt-in Logging config), same as
+        Test-PWSHYBKPIVPin, when yubico-piv-tool.exe's failure text indicates the PIN retry count
+        is low or has hit zero - the PIN is now blocked and needs Unblock-PWSHYBKPIVPin (with the
+        PUK) or Reset-PWSHYBKPIVDevice before it will accept a PIN again.
+
         Accepts the "test-signature" action's config-declared options (-Slot, -Hash, -Pin,
         -Reader) as dynamic parameters built from Config\Posh-YBKPIV.json.
     .PARAMETER Slot
@@ -73,6 +78,7 @@ function Test-PWSHYBKPIVSignature {
         } catch {
             Write-PWSHYBKPIVLog -Config $config -Level Warning -CmdletName $MyInvocation.MyCommand.Name `
                 -Message "Signature test failed: $_"
+            Write-PWSHYBKPIVPinRetryWarning -Message $_.Exception.Message
             $false
         }
     }

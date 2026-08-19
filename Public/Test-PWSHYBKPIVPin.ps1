@@ -8,6 +8,13 @@ function Test-PWSHYBKPIVPin {
         the YubiKey's limited PIN retries, a real side effect on the device, so this cmdlet
         supports -WhatIf/-Confirm like other state-changing cmdlets in this module.
 
+        A wrong PIN still returns $false, matching Test-Path/Test-Connection semantics, but this
+        cmdlet also writes a Write-Warning (independent of the module's opt-in Logging config) when
+        yubico-piv-tool.exe's failure text indicates the retry count is low or has hit zero - the
+        PIN is now blocked and the PIV application needs Unblock-PWSHYBKPIVPin (with the PUK) or
+        Reset-PWSHYBKPIVDevice before it will accept a PIN again. That distinction would otherwise
+        be indistinguishable from an ordinary wrong-PIN $false.
+
         Accepts the "verify-pin" action's config-declared options (-Pin, -Reader) as dynamic
         parameters built from Config\Posh-YBKPIV.json, so a JSON edit that adds or changes
         options for this action is picked up automatically.
@@ -70,6 +77,7 @@ function Test-PWSHYBKPIVPin {
         } catch {
             Write-PWSHYBKPIVLog -Config $config -Level Warning -CmdletName $MyInvocation.MyCommand.Name `
                 -Message "PIN verification failed: $_"
+            Write-PWSHYBKPIVPinRetryWarning -Message $_.Exception.Message
             $false
         }
     }

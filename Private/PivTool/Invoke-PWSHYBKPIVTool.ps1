@@ -18,11 +18,15 @@ function Invoke-PWSHYBKPIVTool {
 
         Runs the exe via the call operator with stderr merged into stdout ("2>&1"), mirroring
         ADCSCertutil's certutil.exe invocation pattern, and reads $LASTEXITCODE for the result.
-        A non-zero exit code throws, including the tool's own output in the exception message.
-        Output parsing into typed objects (where an action's output has predictable structure)
-        is left to the calling public cmdlet, since yubico-piv-tool.exe's output shape varies
-        too widely across actions (PEM blobs, free-text status, nothing at all) to generalize
-        here.
+        yubico-piv-tool.exe writes routine status text - including success messages - to stderr
+        as well as stdout, and PowerShell wraps stderr lines redirected via 2>&1 in ErrorRecord
+        objects; every line is flattened to a plain string before being returned, so a line's
+        origin stream never causes a successful run to be displayed or treated as an error. Only
+        $exitCode determines success or failure: a non-zero exit code throws, including the
+        tool's own output in the exception message. Output parsing into typed objects (where an
+        action's output has predictable structure) is left to the calling public cmdlet, since
+        yubico-piv-tool.exe's output shape varies too widely across actions (PEM blobs, free-text
+        status, nothing at all) to generalize here.
     .PARAMETER ExePath
         Full path to yubico-piv-tool.exe.
     .PARAMETER Action
@@ -98,8 +102,17 @@ function Invoke-PWSHYBKPIVTool {
         }
     }
 
-    $output = & $ExePath @argumentList 2>&1
+    $rawOutput = & $ExePath @argumentList 2>&1
     $exitCode = $LASTEXITCODE
+
+    # yubico-piv-tool.exe writes routine status text (including success messages) to stderr as
+    # well as stdout. Merging via 2>&1 wraps stderr lines in ErrorRecord objects; left as-is,
+    # returning those objects as cmdlet output makes PowerShell display a successful run as an
+    # error. Flatten everything to plain strings so success/failure is determined solely by
+    # $exitCode, never by which stream a line came from.
+    $output = @($rawOutput | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.ToString() } else { $_ }
+    })
 
     if ($exitCode -ne 0) {
         throw "yubico-piv-tool.exe action '$Action' failed with exit code $exitCode. Output: $($output -join ' ')"

@@ -1,5 +1,5 @@
 @{
-    ModuleVersion     = '0.9.5'
+    ModuleVersion     = '0.10.0'
     GUID              = '7a1c9e2d-4b6f-4a3e-9c8d-1f2e3b4a5c6d'
     Author            = 'Lucas CUEFF'
     CompanyName       = 'Lucas-Cueff.com'

@@ -8,6 +8,11 @@ function Test-PWSHYBKPIVBio {
         the YubiKey's limited biometric match retries, a real side effect on the device, so this
         cmdlet supports -WhatIf/-Confirm like Test-PWSHYBKPIVPin.
 
+        Also writes a Write-Warning (independent of the module's opt-in Logging config), same as
+        Test-PWSHYBKPIVPin, when yubico-piv-tool.exe's failure text indicates the retry count is
+        low or has hit zero - the underlying PIN is now blocked and needs Unblock-PWSHYBKPIVPin
+        (with the PUK) or Reset-PWSHYBKPIVDevice before it will accept a PIN or fingerprint again.
+
         Accepts the "verify-bio" action's config-declared options (-Reader) as dynamic parameters
         built from Config\Posh-YBKPIV.json.
     .PARAMETER Reader
@@ -64,6 +69,7 @@ function Test-PWSHYBKPIVBio {
         } catch {
             Write-PWSHYBKPIVLog -Config $config -Level Warning -CmdletName $MyInvocation.MyCommand.Name `
                 -Message "Fingerprint verification failed: $_"
+            Write-PWSHYBKPIVPinRetryWarning -Message $_.Exception.Message
             $false
         }
     }

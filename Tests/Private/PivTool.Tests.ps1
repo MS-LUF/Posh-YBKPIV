@@ -104,6 +104,9 @@ InModuleScope Posh-YBKPIV {
 
             $script:FakeToolFail = Join-Path -Path $TestDrive -ChildPath 'fake-tool-fail.cmd'
             Set-Content -Path $script:FakeToolFail -Value "@echo off`r`necho tool error output`r`nexit /b 1"
+
+            $script:FakeToolStderrOk = Join-Path -Path $TestDrive -ChildPath 'fake-tool-stderr-ok.cmd'
+            Set-Content -Path $script:FakeToolStderrOk -Value "@echo off`r`necho Successfully set new management key. 1>&2`r`nexit /b 0"
         }
 
         It 'Throws on an unknown action' {
@@ -138,6 +141,32 @@ InModuleScope Posh-YBKPIV {
 
         It 'Throws with the tool output when the exit code is non-zero' {
             { Invoke-PWSHYBKPIVTool -ExePath $script:FakeToolFail -Action 'verify-pin' -CmdletWrapping $script:Wrapping -BoundParameters @{ Pin = (ConvertTo-SecureString -String 'x' -AsPlainText -Force) } } | Should -Throw -ExpectedMessage '*tool error output*'
+        }
+
+        It 'Does not throw and returns plain strings when a successful run writes status text to stderr' {
+            $result = Invoke-PWSHYBKPIVTool -ExePath $script:FakeToolStderrOk -Action 'verify-pin' -CmdletWrapping $script:Wrapping -BoundParameters @{ Pin = (ConvertTo-SecureString -String '123456' -AsPlainText -Force) }
+            $result.ExitCode | Should -Be 0
+            ($result.Output -join ' ') | Should -Match 'Successfully set new management key\.'
+            $result.Output | ForEach-Object { $_ | Should -BeOfType ([string]) }
+        }
+    }
+
+    Describe 'Write-PWSHYBKPIVPinRetryWarning' -Tag Unit {
+        It 'Warns that the PIN is blocked when the failure text says so' {
+            $warnings = Write-PWSHYBKPIVPinRetryWarning -Message "yubico-piv-tool.exe action 'verify-pin' failed with exit code 1. Output: Pin code blocked, use unblock-pin action to unblock." 3>&1
+            $warnings | Should -Not -BeNullOrEmpty
+            [string]$warnings | Should -Match 'blocked'
+        }
+
+        It 'Warns with the remaining try count when tries are low' {
+            $warnings = Write-PWSHYBKPIVPinRetryWarning -Message "yubico-piv-tool.exe action 'verify-pin' failed with exit code 1. Output: Pin verification failed, 2 tries left before pin is blocked." 3>&1
+            $warnings | Should -Not -BeNullOrEmpty
+            [string]$warnings | Should -Match '2 tries left'
+        }
+
+        It 'Does not warn for unrelated failure text' {
+            $warnings = Write-PWSHYBKPIVPinRetryWarning -Message "yubico-piv-tool.exe action 'verify-pin' failed with exit code 1. Output: Action requires a device." 3>&1
+            $warnings | Should -BeNullOrEmpty
         }
     }
 }

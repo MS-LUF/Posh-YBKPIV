@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/) (pre-1.0: the public cmdlet surface may still
 change between minor versions).
 
+## [0.10.0] - 2026-08-19
+
+### Added
+
+- `Write-PWSHYBKPIVPinRetryWarning` (private PivTool layer): inspects a caught yubico-piv-tool.exe
+  failure's text for its two known verify-pin/verify-bio phrasings and emits a `Write-Warning` -
+  independent of the module's opt-in `Logging` config - when the PIN retry count is low or has
+  hit zero. `Test-PWSHYBKPIVPin`, `Test-PWSHYBKPIVBio`, `Test-PWSHYBKPIVSignature`, and
+  `Test-PWSHYBKPIVDecryption` all call it from their `catch` blocks before returning `$false`, so
+  a PIN that is now blocked (and needs `Unblock-PWSHYBKPIVPin` or `Reset-PWSHYBKPIVDevice` to
+  recover) is no longer silently indistinguishable from an ordinary wrong-PIN result. The `$true`/
+  `$false` return contract of all four cmdlets is unchanged.
+
+## [0.9.6] - 2026-08-19
+
+### Fixed
+
+- `Invoke-PWSHYBKPIVTool` (private PivTool layer): `yubico-piv-tool.exe` writes routine status
+  text - including success messages like "Successfully set new management key." - to stderr as
+  well as stdout. Merging streams via `2>&1` wrapped those stderr lines in `ErrorRecord` objects,
+  which PowerShell then displayed as an error even though the exit code was 0 and the operation
+  had succeeded (most visibly on `Set-PWSHYBKPIVManagementKey`). Output is now flattened to plain
+  strings regardless of source stream, so only `$LASTEXITCODE` determines success or failure.
+
 ## [0.9.5] - 2026-08-18
 
 ### Added

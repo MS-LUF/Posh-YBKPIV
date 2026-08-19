@@ -30,6 +30,13 @@ Describe 'Test-PWSHYBKPIVBio' -Tag Unit {
         Test-PWSHYBKPIVBio -Confirm:$false | Should -BeFalse
     }
 
+    It 'Warns when the PIN is now blocked, while still returning $false' {
+        Mock -ModuleName Posh-YBKPIV Invoke-PWSHYBKPIVTool { throw 'Pin code blocked, use unblock-pin action to unblock.' }
+        $result = Test-PWSHYBKPIVBio -Confirm:$false -WarningVariable warnVar -WarningAction SilentlyContinue
+        $result | Should -BeFalse
+        [string]$warnVar | Should -Match 'blocked'
+    }
+
     It 'Does not attempt verification when -WhatIf is used' {
         Test-PWSHYBKPIVBio -WhatIf
         Should -Invoke -ModuleName Posh-YBKPIV Invoke-PWSHYBKPIVTool -Times 0

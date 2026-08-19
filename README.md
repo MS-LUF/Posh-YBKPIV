@@ -1,6 +1,6 @@
 # Posh-YBKPIV
 
-**Version 0.9.5**
+**Version 0.10.0**
 
 A Windows PowerShell module that wraps `yubico-piv-tool.exe` to manage a locally (USB-)attached
 YubiKey's PIV application, and manages MSI installation of `yubico-piv-tool` itself.
@@ -48,14 +48,6 @@ Import the module directly from the repository root:
 
 ```powershell
 Import-Module .\Posh-YBKPIV.psd1
-```
-
----
-
-## Installation from PSGallery
-
-```powershell
-Install-Module Posh-YBKPIV
 ```
 
 ---
