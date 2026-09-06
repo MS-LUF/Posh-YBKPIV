@@ -11,8 +11,7 @@ YubiKey's PIV application, and manages MSI installation of `yubico-piv-tool` its
 
 - Windows PowerShell 5.1 or PowerShell 7+ on Windows
 - A locally attached YubiKey
-- `yubico-piv-tool.exe` (the module can install it; see `Docs/Architecture.md` for the
-  installation config schema)
+- `yubico-piv-tool.exe`
 
 ---
 
@@ -24,8 +23,7 @@ top of the module skeleton (manifest, loader, configuration layer, logging layer
 and the generic `yubico-piv-tool.exe` wrapping layer (`Private/PivTool/`). Every cmdlet ships full
 comment-based help (`Get-Help <Cmdlet> -Full`); for dynamic (config-driven) parameters, use
 `Get-Command <Cmdlet> -Syntax` for the authoritative, current parameter list, since PowerShell's
-help engine does not resolve `DynamicParam`-declared parameters (see `Docs/Architecture.md#pivtool-layer`).
-See `Docs/Architecture.md` for the full design.
+help engine does not resolve `DynamicParam`-declared parameters.
 
 Cmdlets, grouped by area:
 
@@ -68,5 +66,4 @@ Invoke-Pester -Path .\Tests -Tag Unit
 
 ## Documentation
 
-See `Docs/Architecture.md` for the module's architecture, configuration schema, and logging
-design, and `CHANGELOG.md` for the release history.
+See `CHANGELOG.md` for the release history.
